@@ -241,7 +241,9 @@ main { max-width: 1120px; margin: 0 auto; padding: 38px 28px 70px; }
   body.print-front #postcard .print-layer { opacity: 1 !important; }
   body.print-front #postcard { position: absolute; left: 0; top: 0; right: auto; bottom: auto; width: 100mm; height: 148mm; box-shadow: none; margin: 0; }
   body.print-back #backPostcard, body.print-back #backPostcard * { visibility: visible !important; }
-  body.print-back #backPostcard { position: absolute; left: 0; top: 0; right: auto; bottom: auto; width: 100mm; height: 148mm; box-shadow: none; margin: 0; transform: none !important; }
+  body.print-back .back-page { position: static !important; left: auto !important; width: 100mm !important; max-width: none !important; margin: 0 !important; transform: none !important; }
+  body.print-back .back-workspace, body.print-back .back-stage { position: static !important; display: block !important; width: 100mm !important; height: 148mm !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+  body.print-back #backPostcard { position: fixed !important; left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important; width: 100mm !important; height: 148mm !important; box-shadow: none !important; margin: 0 !important; transform: none !important; }
 }
 @media (max-width: 800px) { .action-grid { grid-template-columns: 1fr; } .action-card { min-height: 190px; } .form-grid { grid-template-columns: 1fr; } .wide { grid-column: auto; } .app-header { align-items: flex-start; gap: 15px; } }
 @media (max-width: 700px) { .address-row { grid-template-columns: 35px 1fr; } .address-row .address { grid-column: 2; } .toolbar { align-items: stretch; flex-direction: column; } .print-toolbar #previewButton { margin-left: 0; } .bulk-check-actions { flex-direction: column; } }
