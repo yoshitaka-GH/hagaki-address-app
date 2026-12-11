@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#24546b">
+  <title>はがき宛名印刷</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=20261212">
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">はがき作成を、かんたんに</p>
+      <h1>はがき宛名印刷</h1>
+    </div>
+    <div class="header-actions">
+      <span id="connectionStatus" class="connection-status">オンライン</span>
+      <button id="installApp" class="header-button" type="button" hidden>この端末に追加</button>
+      <button class="header-button" data-page="settings">差出人・設定</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="home" class="page active">
+      <div class="hero">
+        <h2>何をしますか？</h2>
+        <p>住所録の登録から、はがきの印刷までここから始められます。</p>
+      </div>
+
+      <div class="action-grid">
+        <button class="action-card import" data-page="import">
+          <span class="number">1</span>
+          <span class="card-title">住所録を取り込む</span>
+          <span class="card-text">お兄さまが入力したExcelファイルを読み込みます</span>
+        </button>
+        <button class="action-card add" data-page="add">
+          <span class="number">2</span>
+          <span class="card-title">住所録を追加する</span>
+          <span class="card-text">新しい宛先を1件ずつ登録します</span>
+        </button>
+        <button class="action-card print" data-page="print">
+          <span class="number">3</span>
+          <span class="card-title">住所録から印刷する</span>
+          <span class="card-text">宛先を選び、はがきの配置を確認して印刷します</span>
+        </button>
+        <button class="action-card back-design" data-page="back-menu">
+          <span class="number">4</span>
+          <span class="card-title">はがき裏面を作る</span>
+          <span class="card-text">挨拶文やお知らせを入力し、裏面を作成・印刷します</span>
+        </button>
+      </div>
+
+      <div class="sub-actions">
+        <button data-page="list">住所録を見る・修正する</button>
+        <button data-page="settings">差出人情報を設定する</button>
+        <button data-page="backup">バックアップ</button>
+      </div>
+    </section>
+
+    <section id="import" class="page panel">
+      <button class="back" data-page="home">← トップへ戻る</button>
+      <h2>住所録を取り込む</h2>
+      <p>作成した住所録テンプレートのExcelファイルを選択してください。</p>
+      <label class="file-box">
+        <input id="fileInput" type="file" accept=".xlsx,.csv">
+        <span>Excelファイルを選択</span>
+      </label>
+      <p id="fileStatus" class="status">ファイルはまだ選択されていません。</p>
+      <button class="primary" id="importButton" disabled>内容を確認して取り込む</button>
+      <div id="importPreview" class="import-preview"></div>
+    </section>
+
+    <section id="add" class="page panel">
+      <button id="addressFormBack" class="back" data-page="home">← トップへ戻る</button>
+      <h2 id="addressFormTitle">住所録を追加する</h2>
+      <form id="addressForm" class="form-grid">
+        <label>区分<select name="type"><option>個人</option><option>法人</option></select></label>
+        <label>郵便番号<input id="addPostal" name="postal" inputmode="numeric" maxlength="8" autocomplete="postal-code" placeholder="583-0000"><span id="postalLookupStatus" class="field-note"></span></label>
+        <label class="wide">住所1<input id="addAddress1" name="address1" autocomplete="address-level1" placeholder="都道府県・市区町村・町域・番地"></label>
+        <label class="wide">住所2<input name="address2" placeholder="建物名・部屋番号"></label>
+        <label>会社名<input name="company"></label>
+        <label>役職1<select name="role1"><option value="">なし</option><option>代表取締役</option></select></label>
+        <label>役職2<select name="role2"><option value="">なし</option><option>代表</option><option>会長</option></select></label>
+        <label>氏名1<input name="name1"></label>
+        <label>敬称1<select name="title1"><option>様</option><option>御中</option><option>先生</option><option>殿</option><option>なし</option></select></label>
+        <label>氏名2<input name="name2"></label>
+        <label>敬称2<select name="title2"><option>様</option><option>御中</option><option>先生</option><option>殿</option><option>なし</option></select></label>
+        <button id="addressFormSubmit" class="primary wide" type="submit">この住所を登録する</button>
+      </form>
+      <p id="saveStatus" class="status"></p>
+    </section>
+
+    <section id="print" class="page panel wide-panel">
+      <button class="back" data-page="home">← トップへ戻る</button>
+      <h2>住所録から印刷する</h2>
+      <div id="printEmpty" class="empty-state">
+        <strong>住所録を取り込むと、ここに宛先が表示されます</strong>
+        <p>印刷する相手を選び、はがき表面の配置を調整できます。</p>
+        <button class="primary" data-page="import">住所録を取り込む</button>
+      </div>
+      <div id="printContent" hidden>
+        <div class="toolbar print-toolbar">
+          <strong id="printCount"></strong>
+          <div class="bulk-check-actions"><button type="button" id="uncheckAll">すべてのチェックを外す</button><button type="button" id="checkAll">すべてにチェックを付ける</button></div>
+          <button class="primary" id="previewButton">選択した宛先を印刷確認</button>
+        </div>
+        <div id="printList" class="address-list"></div>
+      </div>
+    </section>
+    <section id="back-menu" class="page panel wide-panel">
+      <button class="back" data-page="home">← トップへ戻る</button>
+      <h2>はがき裏面を作る</h2>
+      <p>新しく作成するか、以前保存した内容を選んでください。</p>
+      <div class="back-choice-grid">
+        <button id="newBackDesign" class="back-choice new"><strong>新規作成</strong><span>白紙から裏面を作ります</span></button>
+        <div class="saved-designs"><h3>以前保存した内容</h3><div id="savedBackList"></div></div>
+      </div>
+    </section>
+    <section id="back" class="page back-page">
+      <div class="preview-toolbar no-print">
+        <button class="back" data-page="back-menu">← 選択画面へ戻る</button>
+        <h2>はがき裏面を作る</h2>
+        <div class="preview-actions"><span id="backSaveStatus" class="layout-status confirmed">自動保存</span><button id="saveBackDesign">この内容を保存</button><button class="primary" id="printBack">裏面を印刷</button></div>
+      </div>
+      <div class="back-workspace">
+        <aside class="back-controls no-print">
+          <label>保存名<input id="backDesignName" type="text" placeholder="例：令和9年 年賀状"></label>
+          <label>本文<textarea id="backMessage" rows="18" placeholder="旧年中は大変お世話になりました。&#10;本年もよろしくお願いいたします。"></textarea></label>
+          <div class="auto-break-row"><button id="autoBreakBack">本文を判断して自動改行</button><span id="autoBreakStatus"></span></div>
+          <label>書体<select id="backFont"><option value="dfp-kaisho">DFP極太楷書体</option><option value="hgp-gyosho">HGP行書体</option><option value="yu-mincho">游明朝</option><option value="ms-mincho">MS 明朝</option><option value="yu-gothic">游ゴシック</option><option value="meiryo">メイリオ</option></select></label>
+          <label>文字サイズ<input id="backSize" type="range" min="12" max="32" value="18"><span id="backSizeValue">18px</span></label>
+          <label>文字揃え<select id="backAlign"><option value="start" selected>先頭揃え</option><option value="center">中央揃え</option><option value="end">末尾揃え</option></select></label>
+          <label>文字方向<select id="backWritingMode"><option value="horizontal">横書き</option><option value="vertical">縦書き</option></select></label>
+          <label>右余白<input id="backRightMargin" type="range" min="0" max="20" step="1" value="10"><span id="backRightMarginValue">10mm</span></label>
+          <label class="background-choice-label">背景画<select id="backBackground"><option value="none">背景なし</option><option value="reference">見本PDF・年賀状</option><option value="nandina">南天と淡雪</option><option value="plum">白梅と薄い金彩</option><option value="camellia">寒椿と霞</option></select><span id="backBackgroundDescription" class="background-description">背景画像を使用しません。</span></label>
+          <label>背景の濃さ<input id="backBackgroundOpacity" type="range" min="15" max="100" step="5" value="75"><span id="backBackgroundOpacityValue">75%</span></label>
+          <p class="vertical-layout-note">縦書き設定：上15mm・下20mm・左10mm・右10mm／30字×14行／10.5pt・行送り16.2pt／上寄せ</p>
+          <button id="clearBack">入力内容をクリア</button>
+        </aside>
+        <div class="postcard-stage back-stage">
+          <article id="backPostcard" class="postcard back-postcard">
+            <img id="backBackgroundLayer" class="back-background-layer" alt="" aria-hidden="true">
+            <div id="backText" class="back-text">
+              <div id="backMessagePreview"></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="list" class="page panel wide-panel">
+      <button class="back" data-page="home">← トップへ戻る</button>
+      <h2>住所録を見る・修正する</h2>
+      <div class="toolbar"><input id="searchInput" class="search" placeholder="会社名・氏名・住所で検索"><strong id="recordCount"></strong></div>
+      <div id="addressList" class="address-list"></div>
+    </section>
+    <section id="preview" class="page preview-page">
+      <div class="preview-toolbar no-print">
+        <button class="back" data-page="print">← 宛先選択へ戻る</button>
+        <div class="preview-nav"><button id="prevAddress">前の宛先</button><strong id="previewPosition"></strong><button id="nextAddress">次の宛先</button></div>
+        <div class="preview-actions"><span id="layoutStatus" class="layout-status"></span><button id="toggleLayoutEditor">レイアウト編集</button><button id="confirmLayout">この配置を確定</button><button class="primary" id="printPostcard">この宛先を印刷</button></div>
+      </div>
+      <div class="preview-workspace">
+        <aside class="layer-panel no-print" aria-hidden="true">
+          <h2>レイヤー</h2>
+          <p>項目を選択し、ON・OFFを切り替えます。</p>
+          <div id="layoutLayerButtons">
+            <div class="layer-row"><button class="layer-select" data-field-id="recipientAddress1">住所1</button><button class="layer-toggle" data-field-id="recipientAddress1">ON</button></div>
+            <div class="layer-row"><button class="layer-select" data-field-id="recipientAddress2">住所2</button><button class="layer-toggle" data-field-id="recipientAddress2">ON</button></div>
+            <div class="layer-row"><button class="layer-select" data-field-id="recipientCompany">社名</button><button class="layer-toggle" data-field-id="recipientCompany">ON</button></div>
+            <div class="layer-row"><button class="layer-select" data-field-id="recipientRole1">役職1</button><button class="layer-toggle" data-field-id="recipientRole1">ON</button></div>
+            <div class="layer-row"><button class="layer-select" data-field-id="recipientRole2">役職2</button><button class="layer-toggle" data-field-id="recipientRole2">ON</button></div>
+            <div class="layer-row"><button class="layer-select" data-field-id="recipientName">氏名</button><button class="layer-toggle" data-field-id="recipientName">ON</button></div>
+          </div>
+        </aside>
+        <aside class="adjustments adjustments-left no-print">
+          <h2>表示・書体</h2>
+          <div class="layout-template-panel">
+            <strong>レイアウトテンプレート</strong>
+            <select id="layoutTemplateSelect"><option value="">保存テンプレートなし</option></select>
+            <input id="layoutTemplateName" placeholder="例：会社宛て・縦書き">
+            <button id="saveLayoutTemplate" type="button">現在の配置を保存</button>
+            <small id="layoutTemplateStatus"></small>
+          </div>
+          <div class="layer-key"><span class="key-background">はがき既成印刷</span><span class="key-data">アプリ印刷部分</span></div>
+          <label>既成印刷部分の表示<select id="preprintedVisible"><option value="show">表示する</option><option value="hide">表示しない</option></select></label>
+          <label>印刷データの表示<select id="printDataVisible"><option value="show">表示する</option><option value="hide">表示しない</option></select></label>
+          <label>文字方向<select id="writingMode"><option value="vertical">縦書き</option><option value="horizontal">横書き</option></select></label>
+          <label>差出人表示<select id="senderVisible"><option value="show">表示する</option><option value="hide">表示しない</option></select></label>
+          <label>役職表示<select id="roleVisible"><option>表示する</option><option>表示しない</option></select></label>
+          <label>宛名の書体<select id="recipientFont"><option value="dfp-kaisho" selected>DFP極太楷書体</option><option value="hgp-gyosho">HGP行書体</option><option value="yu-mincho">游明朝</option><option value="ms-mincho">MS 明朝</option><option value="yu-gothic">游ゴシック</option><option value="meiryo">メイリオ</option><option value="ms-gothic">MS ゴシック</option><option value="serif">標準の明朝体</option></select></label>
+          <label>差出人の書体<select id="senderFont"><option value="dfp-kaisho" selected>DFP極太楷書体</option><option value="hgp-gyosho">HGP行書体</option><option value="yu-mincho">游明朝</option><option value="ms-mincho">MS 明朝</option><option value="yu-gothic">游ゴシック</option><option value="meiryo">メイリオ</option><option value="ms-gothic">MS ゴシック</option><option value="serif">標準の明朝体</option></select></label>
+        </aside>
+        <div class="postcard-stage">
+          <article id="postcard" class="postcard vertical">
+            <div class="postcard-printing preview-only">
+              <div class="stamp-area"><span>切手</span></div>
+              <div class="postcard-title">郵便はがき</div>
+              <div class="postal-guide" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
+              <div class="sender-postal-guide" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="inkjet-label">インクジェット紙</div>
+            </div>
+            <div id="postalBoxes" class="postal-boxes print-layer"></div>
+            <div id="recipientBlock" class="recipient-block print-layer">
+              <div id="recipientAddress1" class="recipient-address recipient-address-1 layout-field" data-field-label="住所1"></div>
+              <div id="recipientAddress2" class="recipient-address recipient-address-2 layout-field" data-field-label="住所2"></div>
+              <div id="recipientCompany" class="recipient-company layout-field" data-field-label="社名"></div>
+              <div id="recipientRole1" class="recipient-role recipient-role-1 layout-field" data-field-label="役職1"></div>
+              <div id="recipientRole2" class="recipient-role recipient-role-2 layout-field" data-field-label="役職2"></div>
+              <div id="recipientName" class="recipient-name layout-field" data-field-label="氏名"></div>
+            </div>
+            <div id="senderBlock" class="sender-block print-layer"></div>
+          </article>
+        </div>
+        <aside class="adjustments adjustments-right no-print">
+          <h2>位置・サイズ</h2>
+          <label>宛名文字サイズ<input id="nameSize" type="range" min="18" max="40" value="28"><span id="nameSizeValue">28px</span></label>
+          <label>氏名の上下位置<input id="nameOffsetY" type="range" min="-80" max="80" value="0"><span id="nameOffsetYValue">0px</span></label>
+          <label>社名文字サイズ<input id="companySize" type="range" min="12" max="32" value="18"><span id="companySizeValue">18px</span></label>
+          <label>社名の上下位置<input id="companyOffsetY" type="range" min="-80" max="80" value="0"><span id="companyOffsetYValue">0px</span></label>
+          <label>住所文字サイズ<input id="addressSize" type="range" min="10" max="24" value="15"><span id="addressSizeValue">15px</span></label>
+          <label>差出人文字サイズ<input id="senderSize" type="range" min="8" max="18" value="10"><span id="senderSizeValue">10px</span></label>
+          <label>郵便番号の左右補正<input id="postalOffsetX" type="range" min="-5" max="5" step="0.5" value="0"><span id="postalOffsetXValue">0mm</span></label>
+          <label>郵便番号の上下補正<input id="postalOffsetY" type="range" min="-5" max="5" step="0.5" value="0"><span id="postalOffsetYValue">0mm</span></label>
+          <label>宛名の左右位置<input id="offsetX" type="range" min="-40" max="40" value="0"><span id="offsetXValue">0px</span></label>
+          <label>宛名の上下位置<input id="offsetY" type="range" min="-50" max="50" value="0"><span id="offsetYValue">0px</span></label>
+          <button id="resetLayout">標準位置に戻す</button>
+          <p>郵便番号は日本郵便の基準位置へ数字だけを印刷します。プリンターによってずれる場合は、郵便番号の補正を0.5mmずつ調整してください。</p>
+        </aside>
+      </div>
+    </section>
+    <section id="settings" class="page panel"><button class="back" data-page="home">← トップへ戻る</button><h2>差出人・設定</h2><p>差出人情報、敬称、印刷位置などを設定する画面です。</p></section>
+    <section id="backup" class="page panel">
+      <button class="back" data-page="home">← トップへ戻る</button>
+      <h2>バックアップ</h2>
+      <p>住所録・差出人・レイアウト・裏面デザインを1つのファイルに保存できます。別の端末へ移すときにも使用できます。</p>
+      <div class="backup-actions">
+        <button id="exportBackup" class="primary" type="button">バックアップを書き出す</button>
+        <label class="file-box backup-file"><input id="backupFileInput" type="file" accept="application/json,.json"><span>バックアップを読み込む</span></label>
+      </div>
+      <p id="backupStatus" class="status"></p>
+      <div class="notice">このウェブアプリのデータは、現在使用しているブラウザ内に保存されます。ブラウザのデータを消す前や、別のパソコンへ移る前にバックアップしてください。</div>
+    </section>
+  </main>
+
+  <div id="printWizard" class="print-wizard no-print" hidden>
+    <div class="print-wizard-backdrop" data-close-print-wizard></div>
+    <section class="print-wizard-dialog" role="dialog" aria-modal="true" aria-labelledby="printWizardTitle">
+      <header><div><small>複合機 印刷設定</small><h2 id="printWizardTitle">はがき印刷ウィザード</h2></div><button type="button" class="wizard-close" data-close-print-wizard aria-label="閉じる">×</button></header>
+      <div class="wizard-notice">ここで印刷条件を確認して保存します。次に開く複合機の印刷画面でも、同じ設定になっているか確認してください。</div>
+      <div class="wizard-grid">
+        <label>使用するプリンター<select id="wizardPrinter"><option value="default">通常使う複合機</option><option value="choose">次の画面で選択する</option></select></label>
+        <label>用紙サイズ<select id="wizardPaper"><option value="postcard">はがき（100×148mm）</option></select></label>
+        <label>給紙方法<select id="wizardFeed"><option value="manual">手差しトレイ</option><option value="tray">はがき用トレイ</option><option value="auto">自動選択</option></select></label>
+        <label>印刷面<select id="wizardSide"><option value="front">宛名面</option><option value="back">通信面（裏面）</option></select></label>
+        <label>用紙の向き<select id="wizardOrientation"><option value="portrait">縦</option><option value="landscape">横</option></select></label>
+        <label>両面／片面<select id="wizardDuplex"><option value="simplex">片面印刷</option><option value="duplex">両面印刷</option></select></label>
+        <label>カラー<select id="wizardColor"><option value="mono">白黒</option><option value="color">カラー</option></select></label>
+        <label>印刷品質<select id="wizardQuality"><option value="high">きれい</option><option value="standard">標準</option><option value="draft">速い</option></select></label>
+        <label>倍率<select id="wizardScale"><option value="100">100％（実際のサイズ）</option></select></label>
+        <label>部数<input id="wizardCopies" type="number" min="1" max="99" value="1"></label>
+      </div>
+      <div class="wizard-checklist"><strong>複合機での確認</strong><span>□ 用紙種類「はがき」　□ 手差しの印刷面　□ 倍率100％　□ フチなしをOFF</span></div>
+      <footer><button type="button" data-close-print-wizard>キャンセル</button><button type="button" id="openSystemPrint" class="primary">複合機の印刷画面へ進む</button></footer>
+    </section>
+  </div>
+
+  <script src="xlsx-reader.js?v=20261212"></script>
+  <script src="app.js?v=20261212"></script>
+</body>
+</html>

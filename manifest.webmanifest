@@ -1,0 +1,14 @@
+{
+  "name": "はがき宛名印刷",
+  "short_name": "はがき印刷",
+  "description": "住所録から葉書の宛名面・裏面を作成して印刷するウェブアプリ",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f5",
+  "theme_color": "#24546b",
+  "icons": [
+    { "src": "assets/icons/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
