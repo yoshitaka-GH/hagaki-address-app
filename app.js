@@ -904,10 +904,17 @@ for (const id of backLayoutFieldIds) {
     const displayScaleX = postcardRect.width / postcard.clientWidth || 1;
     const displayScaleY = postcardRect.height / postcard.clientHeight || 1;
     const move = moveEvent => {
-      const maxLeft = postcard.clientWidth - field.offsetWidth;
-      const maxTop = postcard.clientHeight - field.offsetHeight;
-      field.style.left = `${Math.max(0, Math.min(maxLeft, startLeft + (moveEvent.clientX - startX) / displayScaleX))}px`;
-      field.style.top = `${Math.max(0, Math.min(maxTop, startTop + (moveEvent.clientY - startY) / displayScaleY))}px`;
+      // A saved field may be wider than the postcard or partly outside it.
+      // Keep a small grab area visible instead of collapsing the movement range.
+      const grabSize = 24;
+      const minLeft = grabSize - field.offsetWidth;
+      const maxLeft = postcard.clientWidth - grabSize;
+      const minTop = grabSize - field.offsetHeight;
+      const maxTop = postcard.clientHeight - grabSize;
+      const nextLeft = startLeft + (moveEvent.clientX - startX) / displayScaleX;
+      const nextTop = startTop + (moveEvent.clientY - startY) / displayScaleY;
+      field.style.left = `${Math.max(minLeft, Math.min(maxLeft, nextLeft))}px`;
+      field.style.top = `${Math.max(minTop, Math.min(maxTop, nextTop))}px`;
     };
     const stop = () => {
       currentBackLayout = captureBackLayout();
