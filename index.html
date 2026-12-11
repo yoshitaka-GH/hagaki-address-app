@@ -7,7 +7,7 @@
   <title>はがき宛名印刷</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/app-icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261212">
+  <link rel="stylesheet" href="styles.css?v=20261211i">
 </head>
 <body>
   <header class="app-header">
@@ -122,31 +122,63 @@
       <div class="preview-toolbar no-print">
         <button class="back" data-page="back-menu">← 選択画面へ戻る</button>
         <h2>はがき裏面を作る</h2>
-        <div class="preview-actions"><span id="backSaveStatus" class="layout-status confirmed">自動保存</span><button id="saveBackDesign">この内容を保存</button><button class="primary" id="printBack">裏面を印刷</button></div>
+        <div class="preview-actions"><span id="backSaveStatus" class="layout-status confirmed">自動保存</span><button id="toggleBackLayoutEditor">レイアウト編集</button><button id="saveBackDesign">この内容を保存</button><button class="primary" id="printBack">裏面を印刷</button></div>
       </div>
       <div class="back-workspace">
         <aside class="back-controls no-print">
           <label>保存名<input id="backDesignName" type="text" placeholder="例：令和9年 年賀状"></label>
+          <fieldset class="back-heading-controls">
+            <legend>見出しを追加</legend>
+            <label>定型文<select id="backHeadingPreset"><option value="">選択してください</option><option value="暑中お見舞い申し上げます">暑中お見舞い申し上げます</option><option value="謹賀新年">謹賀新年</option><option value="あけましておめでとうございます">あけましておめでとうございます</option></select></label>
+            <button id="addBackHeading" type="button">選んだ見出しを追加</button>
+            <label>見出し文<input id="backHeading" type="text" placeholder="自由な見出しも入力できます"></label>
+          </fieldset>
           <label>本文<textarea id="backMessage" rows="18" placeholder="旧年中は大変お世話になりました。&#10;本年もよろしくお願いいたします。"></textarea></label>
           <div class="auto-break-row"><button id="autoBreakBack">本文を判断して自動改行</button><span id="autoBreakStatus"></span></div>
-          <label>書体<select id="backFont"><option value="dfp-kaisho">DFP極太楷書体</option><option value="hgp-gyosho">HGP行書体</option><option value="yu-mincho">游明朝</option><option value="ms-mincho">MS 明朝</option><option value="yu-gothic">游ゴシック</option><option value="meiryo">メイリオ</option></select></label>
-          <label>文字サイズ<input id="backSize" type="range" min="12" max="32" value="18"><span id="backSizeValue">18px</span></label>
+          <fieldset class="back-sender-controls">
+            <legend>差出人欄</legend>
+            <label>郵便番号（数字のみ）<input id="backSenderPostal" type="text" inputmode="numeric" placeholder="5810854"></label>
+            <label>住所・会社名・役職・氏名<textarea id="backSenderDetails" rows="5" placeholder="八尾市大竹三―一七二―四&#10;有限会社 竹内工務店&#10;代表取締役 竹内孝太郎"></textarea></label>
+          </fieldset>
+          <input id="backFont" type="hidden" value="dfp-kaisho"><input id="backSize" type="hidden" value="18">
           <label>文字揃え<select id="backAlign"><option value="start" selected>先頭揃え</option><option value="center">中央揃え</option><option value="end">末尾揃え</option></select></label>
-          <label>文字方向<select id="backWritingMode"><option value="horizontal">横書き</option><option value="vertical">縦書き</option></select></label>
+          <select id="backWritingMode" hidden><option value="horizontal">横書き</option><option value="vertical">縦書き</option></select>
           <label>右余白<input id="backRightMargin" type="range" min="0" max="20" step="1" value="10"><span id="backRightMarginValue">10mm</span></label>
           <label class="background-choice-label">背景画<select id="backBackground"><option value="none">背景なし</option><option value="reference">見本PDF・年賀状</option><option value="nandina">南天と淡雪</option><option value="plum">白梅と薄い金彩</option><option value="camellia">寒椿と霞</option></select><span id="backBackgroundDescription" class="background-description">背景画像を使用しません。</span></label>
           <label>背景の濃さ<input id="backBackgroundOpacity" type="range" min="15" max="100" step="5" value="75"><span id="backBackgroundOpacityValue">75%</span></label>
-          <p class="vertical-layout-note">縦書き設定：上15mm・下20mm・左10mm・右10mm／30字×14行／10.5pt・行送り16.2pt／上寄せ</p>
+          <p class="vertical-layout-note">各領域を選ぶと、書体・文字サイズ・文字カラー・縦書き／横書きを個別に設定できます。</p>
+          <p class="back-layout-note">レイアウト編集時は、点線の「見出し」「本文」「郵便番号」「差出人」枠を選んでドラッグできます。右下では枠の大きさを変更できます。</p>
           <button id="clearBack">入力内容をクリア</button>
         </aside>
         <div class="postcard-stage back-stage">
           <article id="backPostcard" class="postcard back-postcard">
             <img id="backBackgroundLayer" class="back-background-layer" alt="" aria-hidden="true">
-            <div id="backText" class="back-text">
+            <div id="backHeadingPreview" class="back-heading back-layout-field" data-back-label="見出し"></div>
+            <div id="backText" class="back-text back-layout-field" data-back-label="本文">
               <div id="backMessagePreview"></div>
             </div>
+            <div id="backSenderPostalPreview" class="back-sender-postal back-layout-field" data-back-label="郵便番号" aria-label="差出人郵便番号">
+              <span class="back-sender-postal-symbol">〒</span>
+              <span id="backSenderPostalFirst"></span>
+              <span class="back-sender-postal-mark">－</span>
+              <span id="backSenderPostalLast"></span>
+            </div>
+            <div id="backSenderDetailsPreview" class="back-sender-details back-layout-field" data-back-label="差出人"></div>
           </article>
         </div>
+        <aside class="back-format-sidebar no-print">
+          <section class="back-format-panel">
+            <strong>領域ごとの書式</strong>
+            <p>編集する領域を選んでください。</p>
+            <div id="backFormatTargets" class="back-format-targets">
+              <button type="button" data-back-format-target="backHeadingPreview">見出し</button><button type="button" data-back-format-target="backText" class="active">本文</button><button type="button" data-back-format-target="backSenderPostalPreview">郵便番号</button><button type="button" data-back-format-target="backSenderDetailsPreview">差出人</button>
+            </div>
+            <label>選択領域の書体<select id="backFormatFont"><option value="dfp-kaisho">DFP極太楷書体</option><option value="hgp-gyosho">HGP行書体</option><option value="yu-mincho">游明朝</option><option value="ms-mincho">MS 明朝</option><option value="yu-gothic">游ゴシック</option><option value="meiryo">メイリオ</option></select></label>
+            <label>選択領域の文字サイズ<input id="backFormatSize" type="range" min="8" max="40" value="18"><span id="backFormatSizeValue">18px</span></label>
+            <label>選択領域の文字カラー<input id="backFormatColor" type="color" value="#111111"></label>
+            <label>選択領域の文字方向<select id="backFormatWritingMode"><option value="vertical">縦書き</option><option value="horizontal">横書き</option></select></label>
+          </section>
+        </aside>
       </div>
     </section>
 
@@ -268,6 +300,6 @@
   </div>
 
   <script src="xlsx-reader.js?v=20261212"></script>
-  <script src="app.js?v=20261212"></script>
+  <script src="app.js?v=20261211i"></script>
 </body>
 </html>

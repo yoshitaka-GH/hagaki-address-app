@@ -1,4 +1,4 @@
-const CACHE = 'hagaki-web-20261212';
+const CACHE = 'hagaki-web-20261211i';
 const FILES = [
   './', './index.html', './styles.css', './app.js', './xlsx-reader.js', './manifest.webmanifest',
   './assets/icons/app-icon.svg', './assets/backgrounds/winter-nandina.png',

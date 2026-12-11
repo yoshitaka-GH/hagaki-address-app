@@ -582,7 +582,137 @@ if (!localStorage.getItem('hagakiBackVerticalLayoutV4')) {
   localStorage.setItem('hagakiBackVerticalLayoutV4', '1');
 }
 let currentBackDesignId = null;
-const backIds = ['backDesignName','backMessage','backFont','backSize','backAlign','backWritingMode','backRightMargin','backBackground','backBackgroundOpacity'];
+const backIds = ['backDesignName','backHeading','backMessage','backSenderPostal','backSenderDetails','backFont','backSize','backAlign','backWritingMode','backRightMargin','backBackground','backBackgroundOpacity'];
+const backLayoutFieldIds = ['backHeadingPreview', 'backText', 'backSenderPostalPreview', 'backSenderDetailsPreview'];
+const defaultBackLayout = {
+  backHeadingPreview: { x: .91, y: .101, w: .08, h: .709 },
+  backText: { x: .30, y: .101, w: .60, h: .764 },
+  backSenderPostalPreview: { x: .22, y: .459, w: .08, h: .108 },
+  backSenderDetailsPreview: { x: .08, y: .574, w: .22, h: .358 }
+};
+function cloneBackLayout(layout) {
+  return Object.fromEntries(Object.entries(layout || defaultBackLayout).map(([id, geometry]) => [id, { ...geometry }]));
+}
+let currentBackLayout = cloneBackLayout(backSettings.backLayout || defaultBackLayout);
+const defaultBackStyles = {
+  backHeadingPreview: { font: 'dfp-kaisho', size: 24, color: '#111111', writingMode: 'vertical' },
+  backText: { font: 'dfp-kaisho', size: 18, color: '#111111', writingMode: 'vertical' },
+  backSenderPostalPreview: { font: 'dfp-kaisho', size: 11, color: '#111111', writingMode: 'vertical' },
+  backSenderDetailsPreview: { font: 'dfp-kaisho', size: 13, color: '#111111', writingMode: 'vertical' }
+};
+let currentBackStyles = normalizeBackStyles(backSettings.backStyles, backSettings);
+let activeBackFormatTarget = 'backText';
+
+function applyBackLayout(layout = currentBackLayout) {
+  const postcard = document.querySelector('#backPostcard');
+  if (!postcard.clientWidth || !postcard.clientHeight) return;
+  currentBackLayout = layout || defaultBackLayout;
+  for (const id of backLayoutFieldIds) {
+    const geometry = currentBackLayout[id] || defaultBackLayout[id];
+    const field = document.querySelector(`#${id}`);
+    Object.assign(field.style, {
+      left: `${geometry.x * postcard.clientWidth}px`, top: `${geometry.y * postcard.clientHeight}px`,
+      width: `${geometry.w * postcard.clientWidth}px`, height: `${geometry.h * postcard.clientHeight}px`,
+      right: 'auto', bottom: 'auto'
+    });
+  }
+}
+
+function captureBackLayout() {
+  const postcard = document.querySelector('#backPostcard');
+  if (!postcard.clientWidth || !postcard.clientHeight) return currentBackLayout;
+  return Object.fromEntries(backLayoutFieldIds.map(id => {
+    const field = document.querySelector(`#${id}`);
+    return [id, {
+      x: field.offsetLeft / postcard.clientWidth, y: field.offsetTop / postcard.clientHeight,
+      w: field.offsetWidth / postcard.clientWidth, h: field.offsetHeight / postcard.clientHeight
+    }];
+  }));
+}
+
+function setActiveBackLayoutField(id) {
+  backLayoutFieldIds.forEach(fieldId => document.querySelector(`#${fieldId}`).classList.toggle('back-field-active', fieldId === id));
+}
+
+function normalizeBackStyles(styles, legacy = {}) {
+  const result = {};
+  for (const id of backLayoutFieldIds) {
+    result[id] = { ...defaultBackStyles[id], ...(styles?.[id] || {}) };
+  }
+  if (!styles) {
+    result.backText.font = legacy.backFont || result.backText.font;
+    result.backText.size = Number(legacy.backSize) || result.backText.size;
+    result.backText.writingMode = legacy.backWritingMode || result.backText.writingMode;
+    for (const id of ['backHeadingPreview', 'backSenderPostalPreview', 'backSenderDetailsPreview']) result[id].font = legacy.backFont || result[id].font;
+  }
+  return result;
+}
+
+function applyBackStyles() {
+  for (const id of backLayoutFieldIds) {
+    const style = currentBackStyles[id] || defaultBackStyles[id];
+    const field = document.querySelector(`#${id}`);
+    field.style.fontFamily = fontFamilies[style.font] || fontFamilies['dfp-kaisho'];
+    field.style.fontSize = `${style.size}px`;
+    field.style.color = style.color;
+    if (id === 'backSenderPostalPreview') {
+      field.classList.toggle('horizontal-format', style.writingMode === 'horizontal');
+    } else {
+      field.style.writingMode = style.writingMode === 'vertical' ? 'vertical-rl' : 'horizontal-tb';
+      field.style.textOrientation = style.writingMode === 'vertical' ? 'upright' : 'mixed';
+    }
+  }
+}
+
+function selectBackFormatTarget(id) {
+  if (!currentBackStyles[id]) return;
+  activeBackFormatTarget = id;
+  document.querySelectorAll('[data-back-format-target]').forEach(button => button.classList.toggle('active', button.dataset.backFormatTarget === id));
+  const style = currentBackStyles[id];
+  document.querySelector('#backFormatFont').value = style.font;
+  document.querySelector('#backFormatSize').value = style.size;
+  document.querySelector('#backFormatSizeValue').textContent = `${style.size}px`;
+  document.querySelector('#backFormatColor').value = style.color;
+  document.querySelector('#backFormatWritingMode').value = style.writingMode;
+  setActiveBackLayoutField(id);
+}
+
+function splitEmbeddedBackSender(settings) {
+  const values = { ...settings };
+  if (values.backSenderPostal || values.backSenderDetails || !values.backMessage) return values;
+  const lines = String(values.backMessage).replace(/\r/g, '').split('\n');
+  const postalIndex = lines.findIndex(line => /〒\s*[0-9０-９]/u.test(line));
+  if (postalIndex >= 0) {
+    const postalLine = lines[postalIndex].trim();
+    const postalMatch = postalLine.match(/〒\s*([0-9０-９ー―－\- ]+)(.*)$/u);
+    if (!postalMatch) return values;
+    values.backSenderPostal = postalMatch[1].replace(/[０-９]/g, character => String(character.charCodeAt(0) - 0xFEE0)).replace(/\D/g, '');
+    const address = postalMatch[2].trim();
+    values.backSenderDetails = [address, ...lines.slice(postalIndex + 1).map(line => line.trim()).filter(Boolean)].filter(Boolean).join('\n');
+    values.backMessage = lines.slice(0, postalIndex).join('\n').replace(/\s+$/u, '');
+    return values;
+  }
+  const dateIndex = lines.findIndex(line => /令和[八８]年十二月吉日/u.test(line));
+  const trailingDetails = dateIndex >= 0 ? lines.slice(dateIndex + 1).map(line => line.trim()).filter(Boolean) : [];
+  if (trailingDetails.length >= 3) {
+    values.backSenderPostal = '5810854';
+    values.backSenderDetails = trailingDetails.join('\n');
+    values.backMessage = lines.slice(0, dateIndex + 1).join('\n').replace(/\s+$/u, '');
+  }
+  return values;
+}
+
+let backDesignsChanged = false;
+for (const [id, design] of Object.entries(backDesigns)) {
+  if (/令和\s*８年.*お歳暮.*お礼状/u.test(String(design.backDesignName || '').replace(/　/g, ' '))) {
+    const migrated = splitEmbeddedBackSender(design);
+    if (migrated.backSenderPostal !== design.backSenderPostal || migrated.backSenderDetails !== design.backSenderDetails) {
+      backDesigns[id] = migrated;
+      backDesignsChanged = true;
+    }
+  }
+}
+if (backDesignsChanged) localStorage.setItem('hagakiBackDesigns', JSON.stringify(backDesigns));
 const backBackgrounds = {
   reference: 'assets/backgrounds/reference-newyear-card.png',
   nandina: 'assets/backgrounds/winter-nandina.png',
@@ -602,25 +732,29 @@ for (const id of backIds) {
 }
 
 function renderBack() {
+  const heading = document.querySelector('#backHeading').value;
   const message = document.querySelector('#backMessage').value;
   const previewMessage = message.replace(/^(?:[ \t\u3000]*\r?\n)+/, '');
-  const font = document.querySelector('#backFont').value;
-  const size = document.querySelector('#backSize').value;
   const align = document.querySelector('#backAlign').value;
-  const mode = document.querySelector('#backWritingMode').value;
   const rightMargin = document.querySelector('#backRightMargin').value;
   const background = document.querySelector('#backBackground').value;
   const backgroundOpacity = document.querySelector('#backBackgroundOpacity').value;
+  const senderPostal = document.querySelector('#backSenderPostal').value.replace(/[０-９]/g, character => String(character.charCodeAt(0) - 0xFEE0)).replace(/\D/g, '');
+  const senderDetails = document.querySelector('#backSenderDetails').value;
   const text = document.querySelector('#backText');
   const postcard = document.querySelector('#backPostcard');
   const backgroundLayer = document.querySelector('#backBackgroundLayer');
+  document.querySelector('#backHeadingPreview').textContent = heading;
+  document.querySelector('#backHeadingPreview').hidden = !heading.trim();
   document.querySelector('#backMessagePreview').textContent = previewMessage;
-  document.querySelector('#backSizeValue').textContent = `${size}px`;
-  text.style.fontFamily = fontFamilies[font];
-  text.style.fontSize = `${size}px`;
+  document.querySelector('#backSenderPostalFirst').textContent = senderPostal.slice(0, 3);
+  document.querySelector('#backSenderPostalLast').textContent = senderPostal.slice(3, 7);
+  document.querySelector('#backSenderDetailsPreview').textContent = senderDetails;
+  document.querySelector('#backSenderPostalPreview').hidden = !senderPostal;
+  document.querySelector('#backSenderDetailsPreview').hidden = !senderDetails.trim();
   text.style.textAlign = align;
-  text.classList.toggle('vertical', mode === 'vertical');
-  postcard.style.paddingRight = `${rightMargin}mm`;
+  text.style.paddingRight = `${rightMargin}mm`;
+  applyBackStyles();
   if (backBackgrounds[background]) backgroundLayer.src = backBackgrounds[background];
   else backgroundLayer.removeAttribute('src');
   backgroundLayer.classList.toggle('reference-rotated', background === 'reference');
@@ -628,7 +762,8 @@ function renderBack() {
   document.querySelector('#backBackgroundDescription').textContent = backBackgroundDescriptions[background] || '';
   document.querySelector('#backRightMarginValue').textContent = `${rightMargin}mm`;
   document.querySelector('#backBackgroundOpacityValue').textContent = `${backgroundOpacity}%`;
-  localStorage.setItem('hagakiBack', JSON.stringify(Object.fromEntries(backIds.map(id => [id, document.querySelector(`#${id}`).value]))));
+  applyBackLayout(currentBackLayout);
+  localStorage.setItem('hagakiBack', JSON.stringify({ ...Object.fromEntries(backIds.map(id => [id, document.querySelector(`#${id}`).value])), backLayout: captureBackLayout(), backStyles: currentBackStyles }));
 }
 
 function autoBreakJapaneseText(source) {
@@ -658,12 +793,20 @@ function renderBackDesignList() {
 }
 
 function setBackFields(settings) {
-  const defaults = { backDesignName:'', backMessage:'', backFont:'dfp-kaisho', backSize:'18', backAlign:'start', backWritingMode:'horizontal', backRightMargin:'10', backBackground:'none', backBackgroundOpacity:'75' };
-  const values = { ...defaults, ...settings };
+  const defaults = { backDesignName:'', backHeading:'', backMessage:'', backSenderPostal:'', backSenderDetails:'', backFont:'dfp-kaisho', backSize:'18', backAlign:'start', backWritingMode:'vertical', backRightMargin:'10', backBackground:'none', backBackgroundOpacity:'75' };
+  const values = { ...defaults, ...splitEmbeddedBackSender(settings) };
+  currentBackLayout = cloneBackLayout(settings?.backLayout || defaultBackLayout);
+  currentBackStyles = normalizeBackStyles(settings?.backStyles, values);
+  document.querySelector('#backPostcard').classList.remove('back-layout-editing');
+  document.querySelector('#toggleBackLayoutEditor').textContent = 'レイアウト編集';
+  document.querySelector('#backHeadingPreset').value = '';
+  setActiveBackLayoutField(null);
   if (values.backAlign === 'left') values.backAlign = 'start';
   if (values.backAlign === 'right') values.backAlign = 'end';
   backIds.forEach(id => { document.querySelector(`#${id}`).value = values[id] ?? ''; });
   renderBack();
+  selectBackFormatTarget('backText');
+  requestAnimationFrame(() => applyBackLayout(currentBackLayout));
 }
 
 document.querySelector('#newBackDesign').addEventListener('click', () => {
@@ -682,6 +825,8 @@ document.querySelector('#savedBackList').addEventListener('click', event => {
 
 document.querySelector('#saveBackDesign').addEventListener('click', () => {
   const settings = Object.fromEntries(backIds.map(id => [id, document.querySelector(`#${id}`).value]));
+  settings.backLayout = captureBackLayout();
+  settings.backStyles = currentBackStyles;
   if (!settings.backDesignName.trim()) settings.backDesignName = `裏面 ${new Date().toLocaleDateString('ja-JP')}`;
   document.querySelector('#backDesignName').value = settings.backDesignName;
   const id = currentBackDesignId || `back-${Date.now()}`;
@@ -693,6 +838,89 @@ document.querySelector('#saveBackDesign').addEventListener('click', () => {
   setTimeout(() => { status.textContent = '自動保存'; }, 1800);
 });
 backIds.forEach(id => document.querySelector(`#${id}`).addEventListener('input', renderBack));
+document.querySelector('#addBackHeading').addEventListener('click', () => {
+  const preset = document.querySelector('#backHeadingPreset').value;
+  if (preset) document.querySelector('#backHeading').value = preset;
+  renderBack();
+  selectBackFormatTarget('backHeadingPreview');
+});
+document.querySelector('#backFormatTargets').addEventListener('click', event => {
+  const button = event.target.closest('[data-back-format-target]');
+  if (button) selectBackFormatTarget(button.dataset.backFormatTarget);
+});
+for (const id of ['backFormatFont', 'backFormatSize', 'backFormatColor', 'backFormatWritingMode']) {
+  document.querySelector(`#${id}`).addEventListener('input', () => {
+    const style = currentBackStyles[activeBackFormatTarget];
+    style.font = document.querySelector('#backFormatFont').value;
+    style.size = Number(document.querySelector('#backFormatSize').value);
+    style.color = document.querySelector('#backFormatColor').value;
+    style.writingMode = document.querySelector('#backFormatWritingMode').value;
+    if (activeBackFormatTarget === 'backHeadingPreview') {
+      const geometry = currentBackLayout.backHeadingPreview || { ...defaultBackLayout.backHeadingPreview };
+      if (style.writingMode === 'horizontal' && geometry.w < .2) currentBackLayout.backHeadingPreview = { x: .10, y: .04, w: .80, h: .08 };
+      if (style.writingMode === 'vertical' && geometry.w >= .2) currentBackLayout.backHeadingPreview = { ...defaultBackLayout.backHeadingPreview };
+    }
+    if (activeBackFormatTarget === 'backSenderPostalPreview') {
+      const geometry = currentBackLayout.backSenderPostalPreview || { ...defaultBackLayout.backSenderPostalPreview };
+      if (style.writingMode === 'horizontal' && geometry.w < .2) currentBackLayout.backSenderPostalPreview = { x: .08, y: .90, w: .32, h: .06 };
+      if (style.writingMode === 'vertical' && geometry.w >= .2) currentBackLayout.backSenderPostalPreview = { ...defaultBackLayout.backSenderPostalPreview };
+    }
+    document.querySelector('#backFormatSizeValue').textContent = `${style.size}px`;
+    if (activeBackFormatTarget === 'backText') {
+      document.querySelector('#backFont').value = style.font;
+      document.querySelector('#backSize').value = style.size;
+      document.querySelector('#backWritingMode').value = style.writingMode;
+    }
+    applyBackLayout(currentBackLayout);
+    renderBack();
+  });
+}
+document.querySelector('#toggleBackLayoutEditor').addEventListener('click', () => {
+  const postcard = document.querySelector('#backPostcard');
+  const editing = postcard.classList.toggle('back-layout-editing');
+  document.querySelector('#toggleBackLayoutEditor').textContent = editing ? '編集を終了' : 'レイアウト編集';
+  if (!editing) {
+    currentBackLayout = captureBackLayout();
+    setActiveBackLayoutField(null);
+    renderBack();
+  }
+});
+
+for (const id of backLayoutFieldIds) {
+  const field = document.querySelector(`#${id}`);
+  field.addEventListener('pointerdown', event => {
+    const postcard = document.querySelector('#backPostcard');
+    if (!postcard.classList.contains('back-layout-editing')) return;
+    selectBackFormatTarget(id);
+    const rect = field.getBoundingClientRect();
+    if (rect.right - event.clientX < 18 && rect.bottom - event.clientY < 18) return;
+    event.preventDefault();
+    field.setPointerCapture(event.pointerId);
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const startLeft = field.offsetLeft;
+    const startTop = field.offsetTop;
+    const postcardRect = postcard.getBoundingClientRect();
+    const displayScaleX = postcardRect.width / postcard.clientWidth || 1;
+    const displayScaleY = postcardRect.height / postcard.clientHeight || 1;
+    const move = moveEvent => {
+      const maxLeft = postcard.clientWidth - field.offsetWidth;
+      const maxTop = postcard.clientHeight - field.offsetHeight;
+      field.style.left = `${Math.max(0, Math.min(maxLeft, startLeft + (moveEvent.clientX - startX) / displayScaleX))}px`;
+      field.style.top = `${Math.max(0, Math.min(maxTop, startTop + (moveEvent.clientY - startY) / displayScaleY))}px`;
+    };
+    const stop = () => {
+      currentBackLayout = captureBackLayout();
+      field.removeEventListener('pointermove', move);
+      field.removeEventListener('pointerup', stop);
+      field.removeEventListener('pointercancel', stop);
+    };
+    field.addEventListener('pointermove', move);
+    field.addEventListener('pointerup', stop);
+    field.addEventListener('pointercancel', stop);
+  });
+  field.addEventListener('pointerup', () => { currentBackLayout = captureBackLayout(); });
+}
 document.querySelector('#clearBack').addEventListener('click', () => {
   setBackFields({ backDesignName: document.querySelector('#backDesignName').value });
 });
@@ -706,6 +934,7 @@ document.querySelector('#autoBreakBack').addEventListener('click', () => {
 });
 document.querySelector('#printBack').addEventListener('click', () => openPrintWizard('back'));
 renderBack();
+selectBackFormatTarget('backText');
 renderBackDesignList();
 
 const addressForm = document.querySelector('#addressForm');
