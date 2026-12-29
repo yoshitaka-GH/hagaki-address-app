@@ -945,6 +945,11 @@ selectBackFormatTarget('backText');
 renderBackDesignList();
 
 const addressForm = document.querySelector('#addressForm');
+const addressSaveStatus = document.querySelector('#saveStatus');
+let savedAddressFormValues;
+const readAddressForm = () => Object.fromEntries(
+  [...new FormData(addressForm)].map(([key, value]) => [key, value.trim()])
+);
 const addressFieldMap = {
   type: '区分', postal: '郵便番号', address1: '住所1', address2: '住所2',
   company: '会社名', role1: '役職1', role2: '役職2', name1: '氏名1', title1: '敬称1',
@@ -965,12 +970,17 @@ function prepareAddressFormForCreate() {
   postalLookupSequence++;
   editingAddressId = null;
   addressForm.reset();
+  delete addAddress1.dataset.postalAutoFilled;
   setAddressFormMode(false);
   document.querySelector('#saveStatus').textContent = '';
   setPostalLookupStatus();
 }
 
 document.querySelector('#addressFormNew').addEventListener('click', () => {
+  if (JSON.stringify(readAddressForm()) !== savedAddressFormValues) {
+    addressSaveStatus.textContent = '未保存の変更があります。「修正内容を保存する」を押してから次へ進んでください。';
+    return;
+  }
   prepareAddressFormForCreate();
   addressForm.elements.type.focus();
 });
@@ -978,6 +988,9 @@ document.querySelector('#addressFormNew').addEventListener('click', () => {
 function openAddressEditor(id) {
   const address = addresses.find(item => item['宛名ID'] === id);
   if (!address) return;
+  clearTimeout(postalLookupTimer);
+  postalLookupSequence++;
+  delete addAddress1.dataset.postalAutoFilled;
   editingAddressId = id;
   for (const [fieldName, addressKey] of Object.entries(addressFieldMap)) {
     const defaultValue = fieldName.startsWith('title') ? '様' : fieldName === 'type' ? '個人' : '';
@@ -985,6 +998,7 @@ function openAddressEditor(id) {
     addressForm.elements[fieldName].value = storedValue || defaultValue;
   }
   setAddressFormMode(true);
+  savedAddressFormValues = JSON.stringify(readAddressForm());
   document.querySelector('#saveStatus').textContent = '';
   setPostalLookupStatus();
   showPage('add');
@@ -1000,14 +1014,29 @@ function nextAddressId() {
 
 addressForm.addEventListener('submit', event => {
   event.preventDefault();
-  const values = Object.fromEntries(new FormData(addressForm).entries());
+  const values = readAddressForm();
+  if ((!values.company && !values.name1) || !values.address1) {
+    addressSaveStatus.textContent = '会社名または氏名1と、住所1を入力してから保存してください。';
+    addressForm.elements[!values.company && !values.name1 ? 'name1' : 'address1'].focus();
+    return;
+  }
   const existingIndex = editingAddressId ? addresses.findIndex(item => item['宛名ID'] === editingAddressId) : -1;
   const record = existingIndex >= 0 ? { ...addresses[existingIndex] } : { '宛名ID': nextAddressId(), '印刷対象': 'はい' };
   for (const [fieldName, addressKey] of Object.entries(addressFieldMap)) record[addressKey] = String(values[fieldName] || '').trim();
   delete record['役職'];
-  if (existingIndex >= 0) addresses[existingIndex] = record;
-  else addresses.push(record);
-  localStorage.setItem('hagakiAddresses', JSON.stringify(addresses));
+  const updatedAddresses = [...addresses];
+  if (existingIndex >= 0) updatedAddresses[existingIndex] = record;
+  else updatedAddresses.push(record);
+  try {
+    localStorage.setItem('hagakiAddresses', JSON.stringify(updatedAddresses));
+  } catch {
+    addressSaveStatus.textContent = '住所録を保存できませんでした。入力内容は画面に残っています。';
+    return;
+  }
+  addresses = updatedAddresses;
+  clearTimeout(postalLookupTimer);
+  postalLookupSequence++;
+  savedAddressFormValues = JSON.stringify(values);
   editingAddressId = record['宛名ID'];
   setAddressFormMode(true);
   document.querySelector('#saveStatus').textContent = existingIndex >= 0
@@ -1074,6 +1103,7 @@ async function lookupPostalAddress() {
 }
 
 addPostal.addEventListener('input', () => {
+  postalLookupSequence++;
   clearTimeout(postalLookupTimer);
   postalLookupTimer = setTimeout(lookupPostalAddress, 450);
 });
