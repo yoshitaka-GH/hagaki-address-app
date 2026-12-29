@@ -17,7 +17,7 @@
     </div>
     <div class="header-actions">
       <span id="connectionStatus" class="connection-status">オンライン</span>
-      <span class="connection-status" aria-label="アプリの版">20261211q</span>
+      <span class="connection-status" aria-label="アプリの版">20261211r</span>
       <button id="appUpdate" class="header-button" type="button" hidden>更新があります</button>
       <button id="installApp" class="header-button" type="button" hidden>この端末に追加</button>
       <button class="header-button" data-page="settings">差出人・設定</button>
@@ -78,7 +78,7 @@
       <button id="addressFormBack" class="back" data-page="home">← トップへ戻る</button>
       <h2 id="addressFormTitle">住所録を追加する</h2>
       <form id="addressForm" class="form-grid">
-        <label>区分<select name="type"><option>個人</option><option>法人</option></select></label>
+        <label>取引相手の区分<select name="type"><option>個人</option><option>法人</option></select></label>
         <label>郵便番号<input id="addPostal" name="postal" inputmode="numeric" maxlength="8" autocomplete="postal-code" placeholder="583-0000"><span id="postalLookupStatus" class="field-note"></span></label>
         <label class="wide">住所1<input id="addAddress1" name="address1" autocomplete="address-level1" placeholder="都道府県・市区町村・町域・番地"></label>
         <label class="wide">住所2<input name="address2" placeholder="建物名・部屋番号"></label>
@@ -305,6 +305,6 @@
   </div>
 
   <script src="xlsx-reader.js?v=20261212"></script>
-  <script id="appScript" src="app.js?v=20261211q"></script>
+  <script id="appScript" src="app.js?v=20261211r"></script>
 </body>
 </html>

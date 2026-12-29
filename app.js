@@ -1015,12 +1015,20 @@ function nextAddressId() {
 addressForm.addEventListener('submit', event => {
   event.preventDefault();
   const values = readAddressForm();
-  if ((!values.company && !values.name1) || !values.address1) {
-    addressSaveStatus.textContent = '会社名または氏名1と、住所1を入力してから保存してください。';
-    addressForm.elements[!values.company && !values.name1 ? 'name1' : 'address1'].focus();
+  const existingIndex = editingAddressId ? addresses.findIndex(item => item['宛名ID'] === editingAddressId) : -1;
+  const existing = addresses[existingIndex];
+  // Allow incomplete legacy records to be repaired one field at a time.
+  const nameRequired = !existing || [existing['会社名'], existing['氏名1']].some(value => String(value ?? '').trim());
+  if (nameRequired && !values.company && !values.name1) {
+    addressSaveStatus.textContent = '宛名に使う氏名または会社名を入力してください。';
+    addressForm.elements.name1.focus();
     return;
   }
-  const existingIndex = editingAddressId ? addresses.findIndex(item => item['宛名ID'] === editingAddressId) : -1;
+  if ((!existing || String(existing['住所1'] ?? '').trim()) && !values.address1) {
+    addressSaveStatus.textContent = '住所1を入力してください。';
+    addressForm.elements.address1.focus();
+    return;
+  }
   const record = existingIndex >= 0 ? { ...addresses[existingIndex] } : { '宛名ID': nextAddressId(), '印刷対象': 'はい' };
   for (const [fieldName, addressKey] of Object.entries(addressFieldMap)) record[addressKey] = String(values[fieldName] || '').trim();
   delete record['役職'];
