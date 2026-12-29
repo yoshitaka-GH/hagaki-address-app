@@ -380,8 +380,30 @@ function applyFieldLayout(fields) {
   document.querySelector('#postcard').classList.add('custom-layout');
   for (const id of layoutFieldIds) {
     const geometry = fields?.[id];
-    if (!geometry) continue;
     const field = document.querySelector(`#${id}`);
+    if (id === 'recipientRole1' || id === 'recipientRole2') {
+      // Older layouts can contain a zero-size box captured while the role was hidden.
+      if (!geometry || ![geometry.x, geometry.y, geometry.w, geometry.h].every(Number.isFinite)
+          || geometry.w <= 0 || geometry.h <= 0) {
+        for (const property of ['position', 'left', 'top', 'right', 'bottom', 'width', 'height', 'margin', 'transform']) {
+          field.style.removeProperty(property);
+        }
+        const name = fields?.recipientName;
+        if (id === 'recipientRole2' && document.querySelector('#writingMode').value === 'vertical'
+            && name && [name.x, name.y, name.w].every(Number.isFinite) && name.w > 0) {
+          const fontSize = Math.max(14, Number(document.querySelector('#companySize').value) - 2);
+          Object.assign(field.style, {
+            right: 'auto',
+            left: `${(name.x + name.w) * width - 1.2 * fontSize}px`,
+            top: `${name.y * height - 3.4 * fontSize}px`,
+            width: `${1.2 * fontSize}px`,
+            height: `${3.2 * fontSize}px`
+          });
+        }
+        continue;
+      }
+    }
+    if (!geometry) continue;
     Object.assign(field.style, {
       position: 'absolute', right: 'auto', bottom: 'auto', margin: '0', transform: 'none',
       left: `${geometry.x * width}px`, top: `${geometry.y * height}px`,
