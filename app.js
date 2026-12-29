@@ -1042,14 +1042,18 @@ addressForm.addEventListener('submit', event => {
     return;
   }
   addresses = updatedAddresses;
+  if (existingIndex < 0) {
+    prepareAddressFormForCreate();
+    addressSaveStatus.textContent = `${record['宛名ID']} として住所録に登録しました。続けて次の宛先を入力できます。`;
+    addressForm.elements.type.focus();
+    return;
+  }
   clearTimeout(postalLookupTimer);
   postalLookupSequence++;
   savedAddressFormValues = JSON.stringify(values);
   editingAddressId = record['宛名ID'];
   setAddressFormMode(true);
-  document.querySelector('#saveStatus').textContent = existingIndex >= 0
-    ? `${record['宛名ID']} の修正内容を保存しました。`
-    : `${record['宛名ID']} として住所録に登録しました。`;
+  addressSaveStatus.textContent = `${record['宛名ID']} の修正内容を保存しました。`;
 });
 
 const addPostal = document.querySelector('#addPostal');
