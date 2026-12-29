@@ -1141,6 +1141,37 @@ installButton.addEventListener('click', async () => {
 });
 window.addEventListener('appinstalled', () => { installButton.hidden = true; });
 
+const appUpdateButton = document.querySelector('#appUpdate');
+const currentAppScript = document.querySelector('#appScript').getAttribute('src');
+let checkingAppUpdate = false;
+
+async function checkAppUpdate() {
+  if (!navigator.onLine || checkingAppUpdate || !appUpdateButton.hidden) return;
+  checkingAppUpdate = true;
+  try {
+    const response = await fetch('./index.html?app-update-check=1', { cache: 'no-store' });
+    if (!response.ok) return;
+    const latestPage = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const latestScript = latestPage.querySelector('#appScript')?.getAttribute('src');
+    if (latestScript && latestScript !== currentAppScript) appUpdateButton.hidden = false;
+  } catch {
+    // An offline or failed check can be retried when the app regains focus.
+  } finally {
+    checkingAppUpdate = false;
+  }
+}
+
+appUpdateButton.addEventListener('click', () => location.reload());
+window.addEventListener('load', checkAppUpdate);
+window.addEventListener('focus', checkAppUpdate);
+window.addEventListener('online', checkAppUpdate);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) checkAppUpdate();
+});
+setInterval(() => {
+  if (!document.hidden) checkAppUpdate();
+}, 15000);
+
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(error => console.warn('オフライン機能を開始できませんでした。', error)));
 }
