@@ -176,7 +176,7 @@ function formatCompanyForWritingMode(value='', vertical=false) {
     .trim();
 }
 
-function renderPostcard() {
+function renderPostcard(persistLayout = true) {
   const a = previewAddresses[previewIndex];
   if (!a) return;
   clearFieldLayout();
@@ -213,7 +213,7 @@ function renderPostcard() {
   document.querySelector('#prevAddress').disabled = previewIndex === 0;
   document.querySelector('#nextAddress').disabled = previewIndex === previewAddresses.length - 1;
   restoreLayoutForAddress(a['宛名ID']);
-  applyLayout();
+  applyLayout(persistLayout);
 }
 
 function captureLayout() {
@@ -269,7 +269,7 @@ function setActiveLayer(id) {
   }
 }
 
-function applyLayout() {
+function applyLayout(persistLayout = true) {
   const postcard = document.querySelector('#postcard');
   const isVertical = document.querySelector('#writingMode').value === 'vertical';
   postcard.classList.toggle('vertical', isVertical);
@@ -325,8 +325,10 @@ function applyLayout() {
   document.querySelector('#postalOffsetYValue').textContent = `${postalY}mm`;
   document.querySelector('#offsetXValue').textContent = `${x}px`;
   document.querySelector('#offsetYValue').textContent = `${y}px`;
-  Object.assign(savedLayout, captureLayout(), { fontDefaultVersion: 2 });
-  localStorage.setItem('hagakiLayout', JSON.stringify(savedLayout));
+  if (persistLayout) {
+    Object.assign(savedLayout, captureLayout(), { fontDefaultVersion: 2 });
+    localStorage.setItem('hagakiLayout', JSON.stringify(savedLayout));
+  }
 }
 
 function makeLayoutFieldsAbsolute() {
@@ -541,11 +543,72 @@ document.querySelector('#resetLayout').addEventListener('click', () => {
   document.querySelector('#offsetY').value = 0;
   applyLayout();
 });
+function buildBatchPrint() {
+  const postcard = document.querySelector('#postcard');
+  const index = previewIndex;
+  const controls = captureLayout();
+  const custom = postcard.classList.contains('custom-layout');
+  const editing = postcard.classList.contains('layout-editing');
+  const fields = custom ? captureFieldLayout() : null;
+  const visibility = { ...currentFieldVisibility };
+  const activeLayer = postcard.querySelector('.layer-selected')?.id ?? null;
+  const status = document.querySelector('#layoutStatus');
+  const statusText = status.textContent;
+  const statusClass = status.className;
+  const pages = document.createElement('div');
+  pages.id = 'batchPrintPages';
+  const copyPostcard = () => {
+    const copy = postcard.cloneNode(true);
+    copy.removeAttribute('id');
+    copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+    copy.classList.remove('layout-editing');
+    return copy;
+  };
+  const current = copyPostcard();
+  try {
+    previewAddresses.forEach((_, entryIndex) => {
+      if (entryIndex === index) {
+        pages.append(current);
+        return;
+      }
+      previewIndex = entryIndex;
+      renderPostcard(false);
+      pages.append(copyPostcard());
+    });
+  } finally {
+    previewIndex = index;
+    renderPostcard(false);
+    for (const [id, value] of Object.entries(controls)) document.getElementById(id).value = value;
+    if (fields) applyFieldLayout(fields);
+    applyFieldVisibility(visibility);
+    applyLayout(false);
+    if (editing) {
+      makeLayoutFieldsAbsolute();
+      document.querySelector('#toggleLayoutEditor').textContent = '編集を終了';
+    }
+    setActiveLayer(activeLayer);
+    status.textContent = statusText;
+    status.className = statusClass;
+  }
+  return pages;
+}
+
 function printSide(side) {
-  document.body.classList.remove('print-front', 'print-back');
-  document.body.classList.add(`print-${side}`);
-  window.print();
-  setTimeout(() => document.body.classList.remove(`print-${side}`), 500);
+  const pages = side === 'batch' ? buildBatchPrint() : null;
+  if (pages) document.body.append(pages);
+  const printClass = `print-${side}`;
+  const cleanup = () => {
+    document.body.classList.remove(printClass);
+    pages?.remove();
+  };
+  document.body.classList.add(printClass);
+  window.addEventListener('afterprint', cleanup, { once: true });
+  try {
+    window.print();
+  } finally {
+    window.removeEventListener('afterprint', cleanup);
+    cleanup();
+  }
 }
 const printWizardFields = ['wizardPrinter','wizardPaper','wizardFeed','wizardSide','wizardOrientation','wizardDuplex','wizardColor','wizardQuality','wizardScale','wizardCopies'];
 function openPrintWizard(side='front') {
@@ -555,17 +618,26 @@ function openPrintWizard(side='front') {
     if (settings[id] !== undefined) field.value = settings[id];
   }
   document.querySelector('#wizardSide').value = side;
+  const scope = document.querySelector('#wizardAddressScope');
+  scope.value = 'current';
+  scope.options[1].textContent = `選択した宛先をまとめて印刷（${previewAddresses.length}件）`;
+  scope.options[1].disabled = previewAddresses.length < 2;
+  scope.closest('label').hidden = side !== 'front';
   document.querySelector('#printWizard').hidden = false;
   document.querySelector('#wizardPrinter').focus();
 }
 function closePrintWizard() { document.querySelector('#printWizard').hidden = true; }
 document.querySelector('#printPostcard').addEventListener('click', () => openPrintWizard('front'));
+document.querySelector('#wizardSide').addEventListener('change', event => {
+  document.querySelector('#wizardAddressScope').closest('label').hidden = event.target.value !== 'front';
+});
 document.querySelectorAll('[data-close-print-wizard]').forEach(button => button.addEventListener('click', closePrintWizard));
 document.querySelector('#openSystemPrint').addEventListener('click', () => {
   const settings = Object.fromEntries(printWizardFields.map(id => [id, document.querySelector(`#${id}`).value]));
   localStorage.setItem('hagakiPrinterSettings', JSON.stringify(settings));
   closePrintWizard();
-  printSide(settings.wizardSide === 'back' ? 'back' : 'front');
+  if (settings.wizardSide === 'back') printSide('back');
+  else printSide(document.querySelector('#wizardAddressScope').value === 'all' && previewAddresses.length > 1 ? 'batch' : 'front');
 });
 document.addEventListener('keydown', event => { if (event.key === 'Escape' && !document.querySelector('#printWizard').hidden) closePrintWizard(); });
 document.querySelector('#confirmLayout').addEventListener('click', () => {

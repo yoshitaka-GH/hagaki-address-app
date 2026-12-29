@@ -233,6 +233,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 38px 28px 70px; }
 @media (max-width: 850px) { .back-page { width: calc(100vw - 32px); } .back-workspace { height: auto; grid-template-columns: 1fr; } .back-controls { height: auto; } .back-stage { position: static; width: 100%; height: 620px; } .back-postcard { transform: none; } .back-format-sidebar { grid-column: auto; } }
 @media (max-width: 700px) { .back-choice-grid { grid-template-columns: 1fr; } }
 @page { size: 100mm 148mm; margin: 0; }
+#batchPrintPages, .wizard-address-scope[hidden] { display: none; }
 @media print {
   html, body { width: 100mm !important; height: 148mm !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; background: white !important; }
   main { width: 100mm !important; height: 148mm !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
@@ -241,6 +242,14 @@ main { max-width: 1120px; margin: 0 auto; padding: 38px 28px 70px; }
   body.print-front #postcard .preview-only, body.print-front #postcard .preview-only * { visibility: hidden !important; }
   body.print-front #postcard .print-layer { opacity: 1 !important; }
   body.print-front #postcard { position: absolute; left: 0; top: 0; right: auto; bottom: auto; width: 100mm; height: 148mm; box-shadow: none; margin: 0; }
+  html:has(body.print-batch), body.print-batch { height: auto !important; overflow: visible !important; }
+  body.print-batch > :not(#batchPrintPages) { display: none !important; }
+  body.print-batch #batchPrintPages { display: block; }
+  body.print-batch #batchPrintPages .postcard, body.print-batch #batchPrintPages .postcard * { visibility: visible !important; }
+  body.print-batch #batchPrintPages .preview-only, body.print-batch #batchPrintPages .preview-only * { visibility: hidden !important; }
+  body.print-batch #batchPrintPages .print-layer { opacity: 1 !important; }
+  body.print-batch #batchPrintPages .postcard { box-shadow: none; break-inside: avoid; }
+  body.print-batch #batchPrintPages .postcard + .postcard { break-before: page; }
   body.print-back #backPostcard, body.print-back #backPostcard * { visibility: visible !important; }
   body.print-back .back-page { position: static !important; left: auto !important; width: 100mm !important; max-width: none !important; margin: 0 !important; transform: none !important; }
   body.print-back .back-workspace, body.print-back .back-stage { position: static !important; display: block !important; width: 100mm !important; height: 148mm !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; }

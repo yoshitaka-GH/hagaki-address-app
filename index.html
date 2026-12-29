@@ -7,7 +7,7 @@
   <title>はがき宛名印刷</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/app-icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261211l">
+  <link rel="stylesheet" href="styles.css?v=20261211v">
 </head>
 <body>
   <header class="app-header">
@@ -17,7 +17,7 @@
     </div>
     <div class="header-actions">
       <span id="connectionStatus" class="connection-status">オンライン</span>
-      <span class="connection-status" aria-label="アプリの版">20261211u</span>
+      <span class="connection-status" aria-label="アプリの版">20261211v</span>
       <button id="appUpdate" class="header-button" type="button" hidden>更新があります</button>
       <button id="installApp" class="header-button" type="button" hidden>この端末に追加</button>
       <button class="header-button" data-page="settings">差出人・設定</button>
@@ -197,7 +197,7 @@
       <div class="preview-toolbar no-print">
         <button class="back" data-page="print">← 宛先選択へ戻る</button>
         <div class="preview-nav"><button id="prevAddress">前の宛先</button><strong id="previewPosition"></strong><button id="nextAddress">次の宛先</button></div>
-        <div class="preview-actions"><span id="layoutStatus" class="layout-status"></span><button id="toggleLayoutEditor">レイアウト編集</button><button id="confirmLayout">この配置を確定</button><button class="primary" id="printPostcard">この宛先を印刷</button></div>
+        <div class="preview-actions"><span id="layoutStatus" class="layout-status"></span><button id="toggleLayoutEditor">レイアウト編集</button><button id="confirmLayout">この配置を確定</button><button class="primary" id="printPostcard">印刷する</button></div>
       </div>
       <div class="preview-workspace">
         <aside class="layer-panel no-print" aria-hidden="true">
@@ -292,6 +292,7 @@
         <label>用紙サイズ<select id="wizardPaper"><option value="postcard">はがき（100×148mm）</option></select></label>
         <label>給紙方法<select id="wizardFeed"><option value="manual">手差しトレイ</option><option value="tray">はがき用トレイ</option><option value="auto">自動選択</option></select></label>
         <label>印刷面<select id="wizardSide"><option value="front">宛名面</option><option value="back">通信面（裏面）</option></select></label>
+        <label class="wizard-address-scope">印刷する宛先<select id="wizardAddressScope"><option value="current">表示中の宛先だけ</option><option value="all">選択した宛先をまとめて印刷</option></select></label>
         <label>用紙の向き<select id="wizardOrientation"><option value="portrait">縦</option><option value="landscape">横</option></select></label>
         <label>両面／片面<select id="wizardDuplex"><option value="simplex">片面印刷</option><option value="duplex">両面印刷</option></select></label>
         <label>カラー<select id="wizardColor"><option value="mono">白黒</option><option value="color">カラー</option></select></label>
@@ -305,6 +306,6 @@
   </div>
 
   <script src="xlsx-reader.js?v=20261212"></script>
-  <script id="appScript" src="app.js?v=20261211u"></script>
+  <script id="appScript" src="app.js?v=20261211v"></script>
 </body>
 </html>
