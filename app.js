@@ -106,7 +106,7 @@ function addressSubName(a) {
   return [getRole1(a), getRole2(a), formatPersonName(a['氏名1']), a['敬称1'] || ''].filter(Boolean).join(' ');
 }
 function getRole1(a) { return a['役職1'] || (a['役職'] === '代表取締役' ? a['役職'] : ''); }
-function getRole2(a) { return a['役職2'] || (['代表', '会長'].includes(a['役職']) ? a['役職'] : ''); }
+function getRole2(a) { return a['役職2'] || (['代表', '会長', '理事長'].includes(a['役職']) ? a['役職'] : ''); }
 function escapeHtml(value='') { return String(value).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
 
 function rowHtml(a, checkbox = false) {
