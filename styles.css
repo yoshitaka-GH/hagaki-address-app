@@ -49,6 +49,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 38px 28px 70px; }
 .field-note.success { color: #287246; }
 .field-note.error { color: #a33b2b; }
 .wide { grid-column: 1 / -1; }
+.address-form-actions { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
 .empty-state { margin-top: 25px; padding: 42px; text-align: center; border-radius: 14px; background: #f2f6f8; }
 .empty-state strong { font-size: 19px; }
 .import-preview { margin-top: 20px; }

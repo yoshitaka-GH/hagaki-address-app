@@ -954,18 +954,26 @@ const addressFieldMap = {
 function setAddressFormMode(editing) {
   document.querySelector('#addressFormTitle').textContent = editing ? '住所録を修正する' : '住所録を追加する';
   document.querySelector('#addressFormSubmit').textContent = editing ? '修正内容を保存する' : 'この住所を登録する';
+  document.querySelector('#addressFormNew').hidden = !editing;
   const back = document.querySelector('#addressFormBack');
   back.dataset.page = editing ? 'list' : 'home';
   back.textContent = editing ? '← 住所録一覧へ戻る' : '← トップへ戻る';
 }
 
 function prepareAddressFormForCreate() {
+  clearTimeout(postalLookupTimer);
+  postalLookupSequence++;
   editingAddressId = null;
   addressForm.reset();
   setAddressFormMode(false);
   document.querySelector('#saveStatus').textContent = '';
   setPostalLookupStatus();
 }
+
+document.querySelector('#addressFormNew').addEventListener('click', () => {
+  prepareAddressFormForCreate();
+  addressForm.elements.type.focus();
+});
 
 function openAddressEditor(id) {
   const address = addresses.find(item => item['宛名ID'] === id);

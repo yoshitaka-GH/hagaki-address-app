@@ -7,7 +7,7 @@
   <title>はがき宛名印刷</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/app-icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261211k">
+  <link rel="stylesheet" href="styles.css?v=20261211l">
 </head>
 <body>
   <header class="app-header">
@@ -87,7 +87,10 @@
         <label>敬称1<select name="title1"><option>様</option><option>御中</option><option>先生</option><option>殿</option><option>なし</option></select></label>
         <label>氏名2<input name="name2"></label>
         <label>敬称2<select name="title2"><option>様</option><option>御中</option><option>先生</option><option>殿</option><option>なし</option></select></label>
-        <button id="addressFormSubmit" class="primary wide" type="submit">この住所を登録する</button>
+        <div class="address-form-actions">
+          <button id="addressFormSubmit" class="primary" type="submit">この住所を登録する</button>
+          <button id="addressFormNew" class="primary" type="button" hidden>次の住所を登録する</button>
+        </div>
       </form>
       <p id="saveStatus" class="status"></p>
     </section>
@@ -300,6 +303,6 @@
   </div>
 
   <script src="xlsx-reader.js?v=20261212"></script>
-  <script src="app.js?v=20261211k"></script>
+  <script src="app.js?v=20261211l"></script>
 </body>
 </html>
